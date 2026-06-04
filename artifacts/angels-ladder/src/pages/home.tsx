@@ -128,7 +128,7 @@ export default function Home() {
             <h2 className="text-4xl md:text-5xl font-serif font-bold">Uncompromising Standard</h2>
           </FadeIn>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-3xl mx-auto">
             {[
               {
                 title: "Residential",
@@ -139,11 +139,6 @@ export default function Home() {
                 title: "Commercial",
                 desc: "Your business front is your first impression. We ensure your storefront or office building reflects the professionalism and quality of your work.",
                 icon: "02"
-              },
-              {
-                title: "High Rise & Complex",
-                desc: "No angle is too difficult. Equipped for challenging access points, we bring our meticulous standards to architectural builds and complex structures.",
-                icon: "03"
               }
             ].map((service, i) => (
               <FadeIn key={i} delay={i * 0.2}>
