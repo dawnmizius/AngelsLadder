@@ -15,6 +15,8 @@ export interface Quote {
   service: string;
   status: string;
   /** @nullable */
+  notes?: string | null;
+  /** @nullable */
   message?: string | null;
   createdAt: Date;
 }

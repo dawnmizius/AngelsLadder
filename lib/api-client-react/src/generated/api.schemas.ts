@@ -18,6 +18,8 @@ export interface Quote {
   service: string;
   status: string;
   /** @nullable */
+  notes?: string | null;
+  /** @nullable */
   message?: string | null;
   createdAt: string;
 }
@@ -44,6 +46,7 @@ export const QuoteStatusUpdateStatus = {
 } as const;
 
 export interface QuoteStatusUpdate {
-  status: QuoteStatusUpdateStatus;
+  status?: QuoteStatusUpdateStatus;
+  notes?: string;
 }
 

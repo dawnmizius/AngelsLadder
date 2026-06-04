@@ -28,6 +28,7 @@ export const ListQuotesResponseItem = zod.object({
   "address": zod.string(),
   "service": zod.string(),
   "status": zod.string(),
+  "notes": zod.string().nullish(),
   "message": zod.string().nullish(),
   "createdAt": zod.coerce.date()
 })
@@ -56,14 +57,15 @@ export const CreateQuoteBody = zod.object({
 
 
 /**
- * @summary Update quote status
+ * @summary Update quote status and notes
  */
 export const UpdateQuoteStatusParams = zod.object({
   "id": zod.coerce.number()
 })
 
 export const UpdateQuoteStatusBody = zod.object({
-  "status": zod.enum(['new', 'contacted', 'completed'])
+  "status": zod.enum(['new', 'contacted', 'completed']).optional(),
+  "notes": zod.string().optional()
 })
 
 export const UpdateQuoteStatusResponse = zod.object({
@@ -74,6 +76,7 @@ export const UpdateQuoteStatusResponse = zod.object({
   "address": zod.string(),
   "service": zod.string(),
   "status": zod.string(),
+  "notes": zod.string().nullish(),
   "message": zod.string().nullish(),
   "createdAt": zod.coerce.date()
 })

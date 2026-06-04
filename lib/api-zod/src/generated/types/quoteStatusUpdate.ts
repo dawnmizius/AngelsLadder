@@ -8,5 +8,6 @@
 import type { QuoteStatusUpdateStatus } from './quoteStatusUpdateStatus';
 
 export interface QuoteStatusUpdate {
-  status: QuoteStatusUpdateStatus;
+  status?: QuoteStatusUpdateStatus;
+  notes?: string;
 }

@@ -35,15 +35,28 @@ router.patch("/quotes/:id", async (req, res): Promise<void> => {
     return;
   }
 
-  const { status } = req.body;
-  if (!["new", "contacted", "completed"].includes(status)) {
-    res.status(400).json({ error: "Invalid status" });
+  const { status, notes } = req.body;
+
+  const updateFields: Record<string, unknown> = {};
+  if (status !== undefined) {
+    if (!["new", "contacted", "completed"].includes(status)) {
+      res.status(400).json({ error: "Invalid status" });
+      return;
+    }
+    updateFields.status = status;
+  }
+  if (notes !== undefined) {
+    updateFields.notes = notes;
+  }
+
+  if (Object.keys(updateFields).length === 0) {
+    res.status(400).json({ error: "No fields to update" });
     return;
   }
 
   const [updated] = await db
     .update(quotesTable)
-    .set({ status })
+    .set(updateFields)
     .where(eq(quotesTable.id, id))
     .returning();
 

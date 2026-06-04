@@ -63,7 +63,7 @@ paths:
     patch:
       operationId: updateQuoteStatus
       tags: [quotes]
-      summary: Update quote status
+      summary: Update quote status and notes
       parameters:
         - in: path
           name: id
@@ -127,6 +127,8 @@ components:
           type: string
         status:
           type: string
+        notes:
+          type: ["string", "null"]
         message:
           type: ["string", "null"]
         createdAt:
@@ -154,8 +156,9 @@ components:
           type: string
     QuoteStatusUpdate:
       type: object
-      required: [status]
       properties:
         status:
           type: string
           enum: [new, contacted, completed]
+        notes:
+          type: string

@@ -26,7 +26,7 @@ export default function Home() {
       <header className="fixed top-0 w-full z-40 bg-background/80 backdrop-blur-md border-b border-white/5 transition-all duration-300">
         <div className="container mx-auto px-4 md:px-8 h-20 flex items-center justify-between">
           <div className="flex items-center gap-4">
-            <img src="/assets/logo-circle.png" alt="Angels Ladder Icon" className="w-14 h-14 object-contain" />
+            <img src="/assets/logo-circle-nobg.png" alt="Angels Ladder Icon" className="w-16 h-16 object-contain" />
             <span className="font-serif tracking-widest text-2xl md:text-3xl font-bold uppercase text-primary">Angels Ladder</span>
           </div>
           <div className="hidden md:flex items-center gap-8 text-sm font-medium tracking-wide">
@@ -186,11 +186,11 @@ export default function Home() {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-12 mb-16">
             <div className="col-span-1 lg:col-span-2">
               <div className="flex items-center gap-3 mb-6">
-                <img src="/assets/logo-circle.png" alt="Angels Ladder Icon" className="w-12 h-12 object-contain" />
+                <img src="/assets/logo-circle-nobg.png" alt="Angels Ladder Icon" className="w-12 h-12 object-contain" />
                 <span className="font-serif tracking-widest text-xl font-bold uppercase text-white">Angels Ladder</span>
               </div>
               <p className="text-muted-foreground max-w-sm leading-relaxed">
-                Premium window cleaning services across New Zealand. We take pride in letting light into people's homes.
+                Premium window cleaning services across Greater Christchurch and surrounding towns. We take pride in letting light into people's homes.
               </p>
             </div>
             
@@ -199,7 +199,7 @@ export default function Home() {
               <ul className="space-y-4 text-muted-foreground">
                 <li><a href="tel:0211597119" className="hover:text-primary transition-colors">021 159 7119</a></li>
                 <li><a href="mailto:aslwindowcleaner@gmail.com" className="hover:text-primary transition-colors break-all">aslwindowcleaner@gmail.com</a></li>
-                <li>New Zealand</li>
+                <li>Greater Christchurch &amp; Surrounds</li>
               </ul>
             </div>
             

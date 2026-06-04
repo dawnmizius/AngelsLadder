@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { Trash2, RefreshCw, Phone, Mail, MapPin, MessageSquare, LogOut } from "lucide-react";
+import { Trash2, RefreshCw, Phone, Mail, MapPin, MessageSquare, LogOut, StickyNote, Check, X } from "lucide-react";
 import {
   useListQuotes,
   useDeleteQuote,
@@ -54,11 +54,10 @@ function LoginScreen({ onLogin }: { onLogin: () => void }) {
         className="w-full max-w-sm"
       >
         <div className="flex flex-col items-center mb-10">
-          <img src="/assets/logo-circle.png" alt="Angels Ladder" className="w-16 h-16 mb-4" />
+          <img src="/assets/logo-circle-nobg.png" alt="Angels Ladder" className="w-16 h-16 mb-4" />
           <h1 className="text-2xl font-serif font-bold text-white tracking-widest uppercase">Admin</h1>
           <p className="text-muted-foreground text-sm mt-1 tracking-wide">Angels Ladder</p>
         </div>
-
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <input
@@ -69,9 +68,7 @@ function LoginScreen({ onLogin }: { onLogin: () => void }) {
               data-testid="input-admin-password"
               className="w-full h-12 px-4 bg-white/5 border border-white/10 rounded-sm text-white placeholder:text-white/30 focus:outline-none focus:border-primary transition-colors"
             />
-            {error && (
-              <p className="text-red-400 text-sm mt-2 text-center">Incorrect password</p>
-            )}
+            {error && <p className="text-red-400 text-sm mt-2 text-center">Incorrect password</p>}
           </div>
           <button
             type="submit"
@@ -87,22 +84,97 @@ function LoginScreen({ onLogin }: { onLogin: () => void }) {
 }
 
 function serviceLabel(service: string) {
-  const map: Record<string, string> = {
-    residential: "Residential",
-    commercial: "Commercial",
-    highrise: "High Rise",
-  };
+  const map: Record<string, string> = { residential: "Residential", commercial: "Commercial", highrise: "High Rise" };
   return map[service] ?? service;
 }
 
 function formatDate(iso: string) {
   return new Date(iso).toLocaleDateString("en-NZ", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
+    day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit",
   });
+}
+
+function NotesEditor({
+  quoteId,
+  initialNotes,
+  onSave,
+  isPending,
+}: {
+  quoteId: number;
+  initialNotes: string | null;
+  onSave: (id: number, notes: string) => void;
+  isPending: boolean;
+}) {
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(initialNotes ?? "");
+
+  const handleSave = () => {
+    onSave(quoteId, draft);
+    setEditing(false);
+  };
+
+  const handleCancel = () => {
+    setDraft(initialNotes ?? "");
+    setEditing(false);
+  };
+
+  if (editing) {
+    return (
+      <div className="mt-3 pt-3 border-t border-white/5 space-y-2">
+        <textarea
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+          placeholder="Add notes about this customer..."
+          data-testid={`textarea-notes-${quoteId}`}
+          rows={3}
+          className="w-full px-3 py-2 bg-white/5 border border-white/20 rounded-sm text-sm text-white placeholder:text-white/30 focus:outline-none focus:border-primary transition-colors resize-none"
+        />
+        <div className="flex gap-2">
+          <button
+            onClick={handleSave}
+            disabled={isPending}
+            data-testid={`button-save-notes-${quoteId}`}
+            className="flex items-center gap-1.5 text-xs text-green-400 border border-green-500/30 hover:bg-green-500/10 rounded-sm px-2.5 py-1.5 transition-colors disabled:opacity-50"
+          >
+            <Check className="w-3 h-3" /> Save
+          </button>
+          <button
+            onClick={handleCancel}
+            data-testid={`button-cancel-notes-${quoteId}`}
+            className="flex items-center gap-1.5 text-xs text-muted-foreground border border-white/10 hover:border-white/30 rounded-sm px-2.5 py-1.5 transition-colors"
+          >
+            <X className="w-3 h-3" /> Cancel
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="mt-3 pt-3 border-t border-white/5">
+      {initialNotes ? (
+        <button
+          onClick={() => setEditing(true)}
+          data-testid={`button-edit-notes-${quoteId}`}
+          className="w-full text-left group/notes"
+        >
+          <div className="flex items-start gap-2 text-sm text-amber-200/70 hover:text-amber-200 transition-colors">
+            <StickyNote className="w-3.5 h-3.5 shrink-0 mt-0.5 text-primary/50" />
+            <span className="italic leading-relaxed">{initialNotes}</span>
+          </div>
+        </button>
+      ) : (
+        <button
+          onClick={() => setEditing(true)}
+          data-testid={`button-add-notes-${quoteId}`}
+          className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-primary transition-colors"
+        >
+          <StickyNote className="w-3.5 h-3.5" />
+          Add a note
+        </button>
+      )}
+    </div>
+  );
 }
 
 export default function Admin() {
@@ -115,7 +187,7 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
   const queryClient = useQueryClient();
   const { data: quotes, isLoading, refetch } = useListQuotes();
   const deleteMutation = useDeleteQuote();
-  const updateStatus = useUpdateQuoteStatus();
+  const updateMutation = useUpdateQuoteStatus();
 
   const invalidate = () => queryClient.invalidateQueries({ queryKey: getListQuotesQueryKey() });
 
@@ -125,7 +197,11 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
   };
 
   const handleStatus = (id: number, status: QuoteStatus) => {
-    updateStatus.mutate({ id, data: { status } }, { onSuccess: invalidate });
+    updateMutation.mutate({ id, data: { status } }, { onSuccess: invalidate });
+  };
+
+  const handleNotes = (id: number, notes: string) => {
+    updateMutation.mutate({ id, data: { notes } }, { onSuccess: invalidate });
   };
 
   const counts = {
@@ -136,14 +212,11 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
 
   return (
     <div className="min-h-screen bg-[#0d0b09] text-foreground">
-      {/* Header */}
       <header className="sticky top-0 z-10 bg-[#0d0b09]/90 backdrop-blur border-b border-white/5">
         <div className="max-w-6xl mx-auto px-4 md:px-8 h-16 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <img src="/assets/logo-circle.png" alt="Angels Ladder" className="w-8 h-8" />
-            <span className="font-serif font-bold text-white tracking-widest uppercase text-sm">
-              Quote Requests
-            </span>
+            <img src="/assets/logo-circle-nobg.png" alt="Angels Ladder" className="w-8 h-8" />
+            <span className="font-serif font-bold text-white tracking-widest uppercase text-sm">Quote Requests</span>
           </div>
           <div className="flex items-center gap-3">
             <button
@@ -181,9 +254,7 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
           })}
         </div>
 
-        {isLoading && (
-          <div className="text-center py-24 text-muted-foreground">Loading...</div>
-        )}
+        {isLoading && <div className="text-center py-24 text-muted-foreground">Loading...</div>}
 
         {!isLoading && quotes?.length === 0 && (
           <div className="text-center py-24 space-y-3">
@@ -206,7 +277,7 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
                   data-testid={`card-quote-${quote.id}`}
                   className="bg-white/5 border border-white/10 rounded-sm p-6 hover:border-white/20 transition-colors relative group flex flex-col"
                 >
-                  {/* Top row: service + delete */}
+                  {/* Top row */}
                   <div className="flex items-start justify-between mb-3">
                     <span className="text-xs font-bold uppercase tracking-widest text-primary border border-primary/30 px-2 py-1 rounded-sm">
                       {serviceLabel(quote.service)}
@@ -243,15 +314,20 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
                     )}
                   </div>
 
+                  {/* Notes editor */}
+                  <NotesEditor
+                    quoteId={quote.id}
+                    initialNotes={quote.notes ?? null}
+                    onSave={handleNotes}
+                    isPending={updateMutation.isPending}
+                  />
+
                   {/* Status section */}
                   <div className="mt-4 pt-4 border-t border-white/5 space-y-2">
-                    {/* Current status badge */}
                     <div className={`inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider border rounded-sm px-2.5 py-1 ${cfg.classes}`}>
                       <div className={`w-1.5 h-1.5 rounded-full ${cfg.dot}`} />
                       {cfg.label}
                     </div>
-
-                    {/* Status action buttons */}
                     <div className="flex gap-2 flex-wrap">
                       {(["new", "contacted", "completed"] as QuoteStatus[])
                         .filter(s => s !== status)
@@ -260,7 +336,7 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
                             key={s}
                             onClick={() => handleStatus(quote.id, s)}
                             data-testid={`button-status-${s}-${quote.id}`}
-                            disabled={updateStatus.isPending}
+                            disabled={updateMutation.isPending}
                             className="text-xs text-muted-foreground border border-white/10 hover:border-white/30 hover:text-white transition-colors rounded-sm px-2.5 py-1 disabled:opacity-50"
                           >
                             Mark {STATUS_CONFIG[s].label}
@@ -269,9 +345,7 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
                     </div>
                   </div>
 
-                  <p className="text-xs text-white/20 mt-3">
-                    {formatDate(quote.createdAt)}
-                  </p>
+                  <p className="text-xs text-white/20 mt-3">{formatDate(quote.createdAt)}</p>
                 </motion.div>
               );
             })}

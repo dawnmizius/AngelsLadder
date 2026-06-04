@@ -273,7 +273,7 @@ export const getUpdateQuoteStatusUrl = (id: number,) => {
 }
 
 /**
- * @summary Update quote status
+ * @summary Update quote status and notes
  */
 export const updateQuoteStatus = async (id: number,
     quoteStatusUpdate: QuoteStatusUpdate, options?: RequestInit): Promise<Quote> => {
@@ -323,7 +323,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type UpdateQuoteStatusMutationError = ErrorType<void>
 
     /**
- * @summary Update quote status
+ * @summary Update quote status and notes
  */
 export const useUpdateQuoteStatus = <TError = ErrorType<void>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateQuoteStatus>>, TError,{id: number;data: BodyType<QuoteStatusUpdate>}, TContext>, request?: SecondParameter<typeof customFetch>}
