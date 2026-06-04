@@ -1,0 +1,48 @@
+import { Router, type IRouter } from "express";
+import { db, quotesTable } from "@workspace/db";
+import { desc, eq } from "drizzle-orm";
+
+const router: IRouter = Router();
+
+router.get("/quotes", async (req, res): Promise<void> => {
+  const quotes = await db.select().from(quotesTable).orderBy(desc(quotesTable.createdAt));
+  res.json(quotes);
+});
+
+router.post("/quotes", async (req, res): Promise<void> => {
+  const { name, phone, email, address, service, message } = req.body;
+
+  if (!name || !phone || !email || !address || !service) {
+    res.status(400).json({ error: "Missing required fields" });
+    return;
+  }
+
+  const [quote] = await db
+    .insert(quotesTable)
+    .values({ name, phone, email, address, service, message: message ?? null })
+    .returning();
+
+  req.log.info({ quoteId: quote.id }, "New quote request submitted");
+  res.status(201).json(quote);
+});
+
+router.delete("/quotes/:id", async (req, res): Promise<void> => {
+  const raw = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+  const id = parseInt(raw, 10);
+
+  if (isNaN(id)) {
+    res.status(400).json({ error: "Invalid id" });
+    return;
+  }
+
+  const [deleted] = await db.delete(quotesTable).where(eq(quotesTable.id, id)).returning();
+
+  if (!deleted) {
+    res.status(404).json({ error: "Quote not found" });
+    return;
+  }
+
+  res.sendStatus(204);
+});
+
+export default router;

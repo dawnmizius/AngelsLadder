@@ -1,9 +1,10 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, Check } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
+import { useCreateQuote } from "@workspace/api-client-react";
 
 import {
   Form,
@@ -29,6 +30,7 @@ const formSchema = z.object({
 
 export default function QuoteModal({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
   const [animationPhase, setAnimationPhase] = useState<"idle" | "burst" | "form" | "success">("idle");
+  const createQuote = useCreateQuote();
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -49,11 +51,14 @@ export default function QuoteModal({ isOpen, onClose }: { isOpen: boolean; onClo
     } else {
       setAnimationPhase("idle");
       form.reset();
+      return undefined;
     }
   }, [isOpen, form]);
 
   const onSubmit = (data: z.infer<typeof formSchema>) => {
-    setAnimationPhase("success");
+    createQuote.mutate({ data }, {
+      onSuccess: () => setAnimationPhase("success"),
+    });
   };
 
   if (!isOpen && animationPhase === "idle") return null;
@@ -218,8 +223,8 @@ export default function QuoteModal({ isOpen, onClose }: { isOpen: boolean; onClo
                             )}
                           />
 
-                          <Button type="submit" className="w-full h-14 text-sm font-bold uppercase tracking-widest mt-4">
-                            Submit Request
+                          <Button type="submit" disabled={createQuote.isPending} className="w-full h-14 text-sm font-bold uppercase tracking-widest mt-4">
+                            {createQuote.isPending ? "Submitting..." : "Submit Request"}
                           </Button>
                         </form>
                       </Form>

@@ -1,0 +1,215 @@
+import { useState } from "react";
+import { motion } from "framer-motion";
+import { Trash2, RefreshCw, Phone, Mail, MapPin, Briefcase, MessageSquare, LogOut } from "lucide-react";
+import { useListQuotes, useDeleteQuote, getListQuotesQueryKey } from "@workspace/api-client-react";
+import { useQueryClient } from "@tanstack/react-query";
+
+const ADMIN_PASSWORD = "angelsladder2024";
+
+function LoginScreen({ onLogin }: { onLogin: () => void }) {
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState(false);
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (password === ADMIN_PASSWORD) {
+      onLogin();
+    } else {
+      setError(true);
+      setPassword("");
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-[#0d0b09] flex items-center justify-center px-4">
+      <motion.div
+        initial={{ opacity: 0, y: 30 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.6 }}
+        className="w-full max-w-sm"
+      >
+        <div className="flex flex-col items-center mb-10">
+          <img src="/assets/logo-circle.png" alt="Angels Ladder" className="w-16 h-16 mb-4" />
+          <h1 className="text-2xl font-serif font-bold text-white tracking-widest uppercase">Admin</h1>
+          <p className="text-muted-foreground text-sm mt-1 tracking-wide">Angels Ladder</p>
+        </div>
+
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div>
+            <input
+              type="password"
+              value={password}
+              onChange={(e) => { setPassword(e.target.value); setError(false); }}
+              placeholder="Enter password"
+              data-testid="input-admin-password"
+              className="w-full h-12 px-4 bg-white/5 border border-white/10 rounded-sm text-white placeholder:text-white/30 focus:outline-none focus:border-primary transition-colors"
+            />
+            {error && (
+              <p className="text-red-400 text-sm mt-2 text-center">Incorrect password</p>
+            )}
+          </div>
+          <button
+            type="submit"
+            data-testid="button-admin-login"
+            className="w-full h-12 bg-primary text-primary-foreground font-bold uppercase tracking-widest text-sm rounded-sm hover:bg-primary/90 transition-colors"
+          >
+            Sign In
+          </button>
+        </form>
+      </motion.div>
+    </div>
+  );
+}
+
+function serviceLabel(service: string) {
+  const map: Record<string, string> = {
+    residential: "Residential",
+    commercial: "Commercial",
+    highrise: "High Rise",
+  };
+  return map[service] ?? service;
+}
+
+function formatDate(iso: string) {
+  return new Date(iso).toLocaleDateString("en-NZ", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
+export default function Admin() {
+  const [authed, setAuthed] = useState(false);
+
+  if (!authed) return <LoginScreen onLogin={() => setAuthed(true)} />;
+
+  return <AdminDashboard onLogout={() => setAuthed(false)} />;
+}
+
+function AdminDashboard({ onLogout }: { onLogout: () => void }) {
+  const queryClient = useQueryClient();
+  const { data: quotes, isLoading, refetch } = useListQuotes();
+  const deleteMutation = useDeleteQuote();
+
+  const handleDelete = (id: number) => {
+    if (!confirm("Remove this quote request?")) return;
+    deleteMutation.mutate({ id }, {
+      onSuccess: () => {
+        queryClient.invalidateQueries({ queryKey: getListQuotesQueryKey() });
+      }
+    });
+  };
+
+  return (
+    <div className="min-h-screen bg-[#0d0b09] text-foreground">
+      {/* Header */}
+      <header className="sticky top-0 z-10 bg-[#0d0b09]/90 backdrop-blur border-b border-white/5">
+        <div className="max-w-6xl mx-auto px-4 md:px-8 h-16 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <img src="/assets/logo-circle.png" alt="Angels Ladder" className="w-8 h-8" />
+            <span className="font-serif font-bold text-white tracking-widest uppercase text-sm">
+              Quote Requests
+            </span>
+          </div>
+          <div className="flex items-center gap-3">
+            <button
+              onClick={() => refetch()}
+              data-testid="button-refresh-quotes"
+              className="flex items-center gap-2 text-muted-foreground hover:text-primary transition-colors text-sm"
+            >
+              <RefreshCw className="w-4 h-4" />
+              <span className="hidden sm:inline">Refresh</span>
+            </button>
+            <button
+              onClick={onLogout}
+              data-testid="button-logout"
+              className="flex items-center gap-2 text-muted-foreground hover:text-white transition-colors text-sm"
+            >
+              <LogOut className="w-4 h-4" />
+              <span className="hidden sm:inline">Sign out</span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main className="max-w-6xl mx-auto px-4 md:px-8 py-10">
+        {/* Stats bar */}
+        <div className="mb-8 flex items-center gap-4">
+          <div className="bg-white/5 border border-white/10 rounded-sm px-6 py-3 flex items-center gap-3">
+            <span className="text-3xl font-serif font-bold text-primary">{quotes?.length ?? 0}</span>
+            <span className="text-muted-foreground text-sm uppercase tracking-wider">Total Requests</span>
+          </div>
+        </div>
+
+        {isLoading && (
+          <div className="text-center py-24 text-muted-foreground">Loading...</div>
+        )}
+
+        {!isLoading && quotes?.length === 0 && (
+          <div className="text-center py-24 space-y-3">
+            <p className="text-4xl font-serif text-white/10">No quotes yet</p>
+            <p className="text-muted-foreground">Quote requests will appear here once customers submit the form.</p>
+          </div>
+        )}
+
+        {!isLoading && quotes && quotes.length > 0 && (
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+            {quotes.map((quote, i) => (
+              <motion.div
+                key={quote.id}
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: i * 0.05, duration: 0.4 }}
+                data-testid={`card-quote-${quote.id}`}
+                className="bg-white/5 border border-white/10 rounded-sm p-6 hover:border-primary/30 transition-colors relative group"
+              >
+                {/* Service badge */}
+                <div className="flex items-start justify-between mb-4">
+                  <span className="text-xs font-bold uppercase tracking-widest text-primary border border-primary/30 px-2 py-1 rounded-sm">
+                    {serviceLabel(quote.service)}
+                  </span>
+                  <button
+                    onClick={() => handleDelete(quote.id)}
+                    data-testid={`button-delete-quote-${quote.id}`}
+                    className="opacity-0 group-hover:opacity-100 transition-opacity text-muted-foreground hover:text-red-400"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
+
+                <h3 className="text-xl font-serif font-bold text-white mb-4">{quote.name}</h3>
+
+                <div className="space-y-2.5 text-sm">
+                  <div className="flex items-center gap-2 text-muted-foreground">
+                    <Phone className="w-3.5 h-3.5 text-primary/60 shrink-0" />
+                    <a href={`tel:${quote.phone}`} className="hover:text-primary transition-colors">{quote.phone}</a>
+                  </div>
+                  <div className="flex items-center gap-2 text-muted-foreground">
+                    <Mail className="w-3.5 h-3.5 text-primary/60 shrink-0" />
+                    <a href={`mailto:${quote.email}`} className="hover:text-primary transition-colors break-all">{quote.email}</a>
+                  </div>
+                  <div className="flex items-start gap-2 text-muted-foreground">
+                    <MapPin className="w-3.5 h-3.5 text-primary/60 shrink-0 mt-0.5" />
+                    <span>{quote.address}</span>
+                  </div>
+                  {quote.message && (
+                    <div className="flex items-start gap-2 text-muted-foreground pt-2 border-t border-white/5">
+                      <MessageSquare className="w-3.5 h-3.5 text-primary/60 shrink-0 mt-0.5" />
+                      <span className="italic">{quote.message}</span>
+                    </div>
+                  )}
+                </div>
+
+                <p className="text-xs text-white/20 mt-4 pt-3 border-t border-white/5">
+                  {formatDate(quote.createdAt)}
+                </p>
+              </motion.div>
+            ))}
+          </div>
+        )}
+      </main>
+    </div>
+  );
+}
