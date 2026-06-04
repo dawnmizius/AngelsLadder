@@ -101,7 +101,7 @@ export default function Home() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-16 md:gap-24 items-center max-w-6xl mx-auto">
             <FadeIn>
               <div className="relative aspect-[4/5] rounded-sm overflow-hidden group">
-                <img src="/assets/business-card.png" alt="Angels Ladder Business Card" className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-1000" />
+                <img src="/assets/vision-logo.png" alt="Angels Ladder Vision" className="w-full h-full object-contain object-center group-hover:scale-105 transition-transform duration-1000" />
                 <div className="absolute inset-0 border border-primary/20 m-4 pointer-events-none"></div>
               </div>
             </FadeIn>

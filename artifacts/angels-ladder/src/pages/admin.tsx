@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { motion } from "framer-motion";
-import { Trash2, RefreshCw, Phone, Mail, MapPin, MessageSquare, LogOut, StickyNote, Check, X } from "lucide-react";
+import { Trash2, RefreshCw, Phone, Mail, MapPin, MessageSquare, LogOut, StickyNote, Check, X, Search } from "lucide-react";
 import {
   useListQuotes,
   useDeleteQuote,
@@ -189,6 +189,10 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
   const deleteMutation = useDeleteQuote();
   const updateMutation = useUpdateQuoteStatus();
 
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState<QuoteStatus | "all">("all");
+  const [serviceFilter, setServiceFilter] = useState<string>("all");
+
   const invalidate = () => queryClient.invalidateQueries({ queryKey: getListQuotesQueryKey() });
 
   const handleDelete = (id: number) => {
@@ -209,6 +213,23 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
     contacted: quotes?.filter(q => q.status === "contacted").length ?? 0,
     completed: quotes?.filter(q => q.status === "completed").length ?? 0,
   };
+
+  const filtered = useMemo(() => {
+    if (!quotes) return [];
+    const q = search.toLowerCase();
+    return quotes.filter(quote => {
+      const matchesSearch = !q ||
+        quote.name.toLowerCase().includes(q) ||
+        quote.phone.toLowerCase().includes(q) ||
+        quote.email.toLowerCase().includes(q) ||
+        quote.address.toLowerCase().includes(q);
+      const matchesStatus = statusFilter === "all" || quote.status === statusFilter;
+      const matchesService = serviceFilter === "all" || quote.service === serviceFilter;
+      return matchesSearch && matchesStatus && matchesService;
+    });
+  }, [quotes, search, statusFilter, serviceFilter]);
+
+  const hasActiveFilters = search || statusFilter !== "all" || serviceFilter !== "all";
 
   return (
     <div className="min-h-screen bg-[#0d0b09] text-foreground">
@@ -241,7 +262,7 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
 
       <main className="max-w-6xl mx-auto px-4 md:px-8 py-10">
         {/* Stats bar */}
-        <div className="mb-8 flex flex-wrap items-center gap-3">
+        <div className="mb-6 flex flex-wrap items-center gap-3">
           {(["new", "contacted", "completed"] as QuoteStatus[]).map((s) => {
             const cfg = STATUS_CONFIG[s];
             return (
@@ -254,6 +275,95 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
           })}
         </div>
 
+        {/* Search & filter bar */}
+        <div className="mb-8 space-y-3">
+          {/* Search input */}
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
+            <input
+              type="text"
+              value={search}
+              onChange={e => setSearch(e.target.value)}
+              placeholder="Search by name, phone, email or address..."
+              data-testid="input-search-quotes"
+              className="w-full h-11 pl-10 pr-4 bg-white/5 border border-white/10 rounded-sm text-sm text-white placeholder:text-white/30 focus:outline-none focus:border-primary transition-colors"
+            />
+            {search && (
+              <button
+                onClick={() => setSearch("")}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-white transition-colors"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            )}
+          </div>
+
+          {/* Filter pills */}
+          <div className="flex flex-wrap gap-2">
+            {/* Status filter */}
+            <div className="flex items-center gap-1.5">
+              {(["all", "new", "contacted", "completed"] as const).map(s => {
+                const active = statusFilter === s;
+                const cfg = s !== "all" ? STATUS_CONFIG[s] : null;
+                return (
+                  <button
+                    key={s}
+                    onClick={() => setStatusFilter(s)}
+                    data-testid={`filter-status-${s}`}
+                    className={`text-xs px-3 py-1.5 rounded-sm border transition-colors uppercase tracking-wider font-medium ${
+                      active
+                        ? cfg ? cfg.classes : "bg-white/10 text-white border-white/30"
+                        : "border-white/10 text-muted-foreground hover:border-white/20 hover:text-white"
+                    }`}
+                  >
+                    {s === "all" ? "All Status" : STATUS_CONFIG[s].label}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="w-px bg-white/10 self-stretch mx-1" />
+
+            {/* Service filter */}
+            <div className="flex items-center gap-1.5">
+              {(["all", "residential", "commercial"] as const).map(s => (
+                <button
+                  key={s}
+                  onClick={() => setServiceFilter(s)}
+                  data-testid={`filter-service-${s}`}
+                  className={`text-xs px-3 py-1.5 rounded-sm border transition-colors uppercase tracking-wider font-medium ${
+                    serviceFilter === s
+                      ? "bg-primary/10 text-primary border-primary/30"
+                      : "border-white/10 text-muted-foreground hover:border-white/20 hover:text-white"
+                  }`}
+                >
+                  {s === "all" ? "All Services" : serviceLabel(s)}
+                </button>
+              ))}
+            </div>
+
+            {hasActiveFilters && (
+              <>
+                <div className="w-px bg-white/10 self-stretch mx-1" />
+                <button
+                  onClick={() => { setSearch(""); setStatusFilter("all"); setServiceFilter("all"); }}
+                  data-testid="button-clear-filters"
+                  className="text-xs px-3 py-1.5 text-muted-foreground hover:text-white transition-colors"
+                >
+                  Clear all
+                </button>
+              </>
+            )}
+          </div>
+
+          {/* Results count when filtering */}
+          {hasActiveFilters && !isLoading && (
+            <p className="text-xs text-muted-foreground">
+              Showing {filtered.length} of {quotes?.length ?? 0} requests
+            </p>
+          )}
+        </div>
+
         {isLoading && <div className="text-center py-24 text-muted-foreground">Loading...</div>}
 
         {!isLoading && quotes?.length === 0 && (
@@ -263,9 +373,22 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
           </div>
         )}
 
-        {!isLoading && quotes && quotes.length > 0 && (
+        {!isLoading && quotes && quotes.length > 0 && filtered.length === 0 && (
+          <div className="text-center py-24 space-y-3">
+            <p className="text-2xl font-serif text-white/20">No matches</p>
+            <p className="text-muted-foreground text-sm">Try adjusting your search or filters.</p>
+            <button
+              onClick={() => { setSearch(""); setStatusFilter("all"); setServiceFilter("all"); }}
+              className="text-xs text-primary hover:underline"
+            >
+              Clear filters
+            </button>
+          </div>
+        )}
+
+        {!isLoading && filtered.length > 0 && (
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-            {quotes.map((quote, i) => {
+            {filtered.map((quote, i) => {
               const status = (quote.status ?? "new") as QuoteStatus;
               const cfg = STATUS_CONFIG[status] ?? STATUS_CONFIG.new;
               return (
