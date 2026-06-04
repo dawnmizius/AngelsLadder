@@ -100,9 +100,11 @@ export default function Home() {
         <div className="container mx-auto px-4 md:px-8">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-16 md:gap-24 items-center max-w-6xl mx-auto">
             <FadeIn>
-              <div className="relative aspect-[4/5] rounded-sm overflow-hidden group">
-                <img src="/assets/vision-logo.png" alt="Angels Ladder Vision" className="w-full h-full object-contain object-center group-hover:scale-105 transition-transform duration-1000" />
-                <div className="absolute inset-0 border border-primary/20 m-4 pointer-events-none"></div>
+              <div className="relative p-3">
+                <div className="absolute inset-0 border border-primary/25 pointer-events-none rounded-sm"></div>
+                <div className="relative aspect-square rounded-sm overflow-hidden group">
+                  <img src="/assets/vision-logo.png" alt="Angels Ladder Vision" className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-1000" />
+                </div>
               </div>
             </FadeIn>
             <FadeIn delay={0.2} className="space-y-8">

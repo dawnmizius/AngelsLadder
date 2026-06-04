@@ -192,6 +192,7 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<QuoteStatus | "all">("all");
   const [serviceFilter, setServiceFilter] = useState<string>("all");
+  const [sortBy, setSortBy] = useState<"newest" | "oldest" | "name-asc" | "name-desc">("newest");
 
   const invalidate = () => queryClient.invalidateQueries({ queryKey: getListQuotesQueryKey() });
 
@@ -217,7 +218,7 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
   const filtered = useMemo(() => {
     if (!quotes) return [];
     const q = search.toLowerCase();
-    return quotes.filter(quote => {
+    const results = quotes.filter(quote => {
       const matchesSearch = !q ||
         quote.name.toLowerCase().includes(q) ||
         quote.phone.toLowerCase().includes(q) ||
@@ -227,7 +228,14 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
       const matchesService = serviceFilter === "all" || quote.service === serviceFilter;
       return matchesSearch && matchesStatus && matchesService;
     });
-  }, [quotes, search, statusFilter, serviceFilter]);
+    return [...results].sort((a, b) => {
+      if (sortBy === "newest") return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+      if (sortBy === "oldest") return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
+      if (sortBy === "name-asc") return a.name.localeCompare(b.name);
+      if (sortBy === "name-desc") return b.name.localeCompare(a.name);
+      return 0;
+    });
+  }, [quotes, search, statusFilter, serviceFilter, sortBy]);
 
   const hasActiveFilters = search || statusFilter !== "all" || serviceFilter !== "all";
 
@@ -356,12 +364,40 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
             )}
           </div>
 
-          {/* Results count when filtering */}
-          {hasActiveFilters && !isLoading && (
-            <p className="text-xs text-muted-foreground">
-              Showing {filtered.length} of {quotes?.length ?? 0} requests
-            </p>
-          )}
+          {/* Sort + results row */}
+          <div className="flex items-center justify-between gap-4">
+            <div className="flex items-center gap-2">
+              <span className="text-xs text-muted-foreground uppercase tracking-wider">Sort:</span>
+              <div className="flex gap-1.5">
+                {(
+                  [
+                    { value: "newest", label: "Newest" },
+                    { value: "oldest", label: "Oldest" },
+                    { value: "name-asc", label: "A → Z" },
+                    { value: "name-desc", label: "Z → A" },
+                  ] as const
+                ).map(opt => (
+                  <button
+                    key={opt.value}
+                    onClick={() => setSortBy(opt.value)}
+                    data-testid={`sort-${opt.value}`}
+                    className={`text-xs px-2.5 py-1 rounded-sm border transition-colors ${
+                      sortBy === opt.value
+                        ? "bg-white/10 text-white border-white/30"
+                        : "border-white/10 text-muted-foreground hover:border-white/20 hover:text-white"
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+            {hasActiveFilters && !isLoading && (
+              <p className="text-xs text-muted-foreground shrink-0">
+                {filtered.length} of {quotes?.length ?? 0} shown
+              </p>
+            )}
+          </div>
         </div>
 
         {isLoading && <div className="text-center py-24 text-muted-foreground">Loading...</div>}
