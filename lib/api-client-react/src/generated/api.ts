@@ -22,7 +22,8 @@ import type {
 import type {
   HealthStatus,
   Quote,
-  QuoteInput
+  QuoteInput,
+  QuoteStatusUpdate
 } from './api.schemas';
 
 import { customFetch } from '../custom-fetch';
@@ -261,6 +262,78 @@ export const useCreateQuote = <TError = ErrorType<void>,
         TContext
       > => {
       return useMutation(getCreateQuoteMutationOptions(options));
+    }
+
+export const getUpdateQuoteStatusUrl = (id: number,) => {
+
+
+
+
+  return `/api/quotes/${id}`
+}
+
+/**
+ * @summary Update quote status
+ */
+export const updateQuoteStatus = async (id: number,
+    quoteStatusUpdate: QuoteStatusUpdate, options?: RequestInit): Promise<Quote> => {
+
+  return customFetch<Quote>(getUpdateQuoteStatusUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      quoteStatusUpdate,)
+  }
+);}
+
+
+
+
+export const getUpdateQuoteStatusMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateQuoteStatus>>, TError,{id: number;data: BodyType<QuoteStatusUpdate>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateQuoteStatus>>, TError,{id: number;data: BodyType<QuoteStatusUpdate>}, TContext> => {
+
+const mutationKey = ['updateQuoteStatus'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateQuoteStatus>>, {id: number;data: BodyType<QuoteStatusUpdate>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateQuoteStatus(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateQuoteStatusMutationResult = NonNullable<Awaited<ReturnType<typeof updateQuoteStatus>>>
+    export type UpdateQuoteStatusMutationBody = BodyType<QuoteStatusUpdate>
+    export type UpdateQuoteStatusMutationError = ErrorType<void>
+
+    /**
+ * @summary Update quote status
+ */
+export const useUpdateQuoteStatus = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateQuoteStatus>>, TError,{id: number;data: BodyType<QuoteStatusUpdate>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateQuoteStatus>>,
+        TError,
+        {id: number;data: BodyType<QuoteStatusUpdate>},
+        TContext
+      > => {
+      return useMutation(getUpdateQuoteStatusMutationOptions(options));
     }
 
 export const getDeleteQuoteUrl = (id: number,) => {

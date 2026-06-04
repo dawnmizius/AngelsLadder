@@ -13,6 +13,7 @@ export interface Quote {
   email: string;
   address: string;
   service: string;
+  status: string;
   /** @nullable */
   message?: string | null;
   createdAt: Date;

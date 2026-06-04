@@ -25,9 +25,9 @@ export default function Home() {
       {/* HEADER */}
       <header className="fixed top-0 w-full z-40 bg-background/80 backdrop-blur-md border-b border-white/5 transition-all duration-300">
         <div className="container mx-auto px-4 md:px-8 h-20 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <img src="/assets/logo-circle.png" alt="Angels Ladder Icon" className="w-10 h-10 object-contain" />
-            <span className="font-serif tracking-widest text-lg md:text-xl font-bold uppercase text-primary">Angels Ladder</span>
+          <div className="flex items-center gap-4">
+            <img src="/assets/logo-circle.png" alt="Angels Ladder Icon" className="w-14 h-14 object-contain" />
+            <span className="font-serif tracking-widest text-2xl md:text-3xl font-bold uppercase text-primary">Angels Ladder</span>
           </div>
           <div className="hidden md:flex items-center gap-8 text-sm font-medium tracking-wide">
             <a href="#vision" className="hover:text-primary transition-colors uppercase text-xs tracking-widest">The Vision</a>
@@ -62,7 +62,7 @@ export default function Home() {
               Clarity in <br/><span className="text-primary italic font-light">Every Pane</span>
             </h1>
             <p className="text-lg md:text-2xl text-foreground/80 max-w-2xl mx-auto leading-relaxed mt-8 drop-shadow-md">
-              Premium window cleaning services for New Zealand. Experience the moment light cuts through the clouds and makes everything gleam.
+              Premium window cleaning services for Christchurch &amp; Surrounds. Experience the moment light cuts through the clouds and makes everything gleam.
             </p>
             
             <div className="pt-12 flex flex-col md:flex-row items-center justify-center gap-6">

@@ -26,6 +26,36 @@ router.post("/quotes", async (req, res): Promise<void> => {
   res.status(201).json(quote);
 });
 
+router.patch("/quotes/:id", async (req, res): Promise<void> => {
+  const raw = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+  const id = parseInt(raw, 10);
+
+  if (isNaN(id)) {
+    res.status(400).json({ error: "Invalid id" });
+    return;
+  }
+
+  const { status } = req.body;
+  if (!["new", "contacted", "completed"].includes(status)) {
+    res.status(400).json({ error: "Invalid status" });
+    return;
+  }
+
+  const [updated] = await db
+    .update(quotesTable)
+    .set({ status })
+    .where(eq(quotesTable.id, id))
+    .returning();
+
+  if (!updated) {
+    res.status(404).json({ error: "Quote not found" });
+    return;
+  }
+
+  req.log.info({ quoteId: id, status }, "Quote status updated");
+  res.json(updated);
+});
+
 router.delete("/quotes/:id", async (req, res): Promise<void> => {
   const raw = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
   const id = parseInt(raw, 10);

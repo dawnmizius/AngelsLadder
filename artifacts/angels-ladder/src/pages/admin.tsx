@@ -1,10 +1,35 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { Trash2, RefreshCw, Phone, Mail, MapPin, Briefcase, MessageSquare, LogOut } from "lucide-react";
-import { useListQuotes, useDeleteQuote, getListQuotesQueryKey } from "@workspace/api-client-react";
+import { Trash2, RefreshCw, Phone, Mail, MapPin, MessageSquare, LogOut } from "lucide-react";
+import {
+  useListQuotes,
+  useDeleteQuote,
+  useUpdateQuoteStatus,
+  getListQuotesQueryKey,
+} from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 
 const ADMIN_PASSWORD = "angelsladder2024";
+
+type QuoteStatus = "new" | "contacted" | "completed";
+
+const STATUS_CONFIG: Record<QuoteStatus, { label: string; classes: string; dot: string }> = {
+  new: {
+    label: "New",
+    classes: "bg-blue-500/10 text-blue-400 border-blue-500/30",
+    dot: "bg-blue-400",
+  },
+  contacted: {
+    label: "Contacted",
+    classes: "bg-amber-500/10 text-amber-400 border-amber-500/30",
+    dot: "bg-amber-400",
+  },
+  completed: {
+    label: "Completed",
+    classes: "bg-green-500/10 text-green-400 border-green-500/30",
+    dot: "bg-green-400",
+  },
+};
 
 function LoginScreen({ onLogin }: { onLogin: () => void }) {
   const [password, setPassword] = useState("");
@@ -82,9 +107,7 @@ function formatDate(iso: string) {
 
 export default function Admin() {
   const [authed, setAuthed] = useState(false);
-
   if (!authed) return <LoginScreen onLogin={() => setAuthed(true)} />;
-
   return <AdminDashboard onLogout={() => setAuthed(false)} />;
 }
 
@@ -92,14 +115,23 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
   const queryClient = useQueryClient();
   const { data: quotes, isLoading, refetch } = useListQuotes();
   const deleteMutation = useDeleteQuote();
+  const updateStatus = useUpdateQuoteStatus();
+
+  const invalidate = () => queryClient.invalidateQueries({ queryKey: getListQuotesQueryKey() });
 
   const handleDelete = (id: number) => {
     if (!confirm("Remove this quote request?")) return;
-    deleteMutation.mutate({ id }, {
-      onSuccess: () => {
-        queryClient.invalidateQueries({ queryKey: getListQuotesQueryKey() });
-      }
-    });
+    deleteMutation.mutate({ id }, { onSuccess: invalidate });
+  };
+
+  const handleStatus = (id: number, status: QuoteStatus) => {
+    updateStatus.mutate({ id, data: { status } }, { onSuccess: invalidate });
+  };
+
+  const counts = {
+    new: quotes?.filter(q => q.status === "new").length ?? 0,
+    contacted: quotes?.filter(q => q.status === "contacted").length ?? 0,
+    completed: quotes?.filter(q => q.status === "completed").length ?? 0,
   };
 
   return (
@@ -136,11 +168,17 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
 
       <main className="max-w-6xl mx-auto px-4 md:px-8 py-10">
         {/* Stats bar */}
-        <div className="mb-8 flex items-center gap-4">
-          <div className="bg-white/5 border border-white/10 rounded-sm px-6 py-3 flex items-center gap-3">
-            <span className="text-3xl font-serif font-bold text-primary">{quotes?.length ?? 0}</span>
-            <span className="text-muted-foreground text-sm uppercase tracking-wider">Total Requests</span>
-          </div>
+        <div className="mb-8 flex flex-wrap items-center gap-3">
+          {(["new", "contacted", "completed"] as QuoteStatus[]).map((s) => {
+            const cfg = STATUS_CONFIG[s];
+            return (
+              <div key={s} className={`flex items-center gap-2.5 border rounded-sm px-4 py-2.5 ${cfg.classes}`}>
+                <div className={`w-2 h-2 rounded-full ${cfg.dot}`} />
+                <span className="text-2xl font-serif font-bold">{counts[s]}</span>
+                <span className="text-xs uppercase tracking-wider opacity-80">{cfg.label}</span>
+              </div>
+            );
+          })}
         </div>
 
         {isLoading && (
@@ -156,57 +194,87 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
 
         {!isLoading && quotes && quotes.length > 0 && (
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-            {quotes.map((quote, i) => (
-              <motion.div
-                key={quote.id}
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: i * 0.05, duration: 0.4 }}
-                data-testid={`card-quote-${quote.id}`}
-                className="bg-white/5 border border-white/10 rounded-sm p-6 hover:border-primary/30 transition-colors relative group"
-              >
-                {/* Service badge */}
-                <div className="flex items-start justify-between mb-4">
-                  <span className="text-xs font-bold uppercase tracking-widest text-primary border border-primary/30 px-2 py-1 rounded-sm">
-                    {serviceLabel(quote.service)}
-                  </span>
-                  <button
-                    onClick={() => handleDelete(quote.id)}
-                    data-testid={`button-delete-quote-${quote.id}`}
-                    className="opacity-0 group-hover:opacity-100 transition-opacity text-muted-foreground hover:text-red-400"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                </div>
+            {quotes.map((quote, i) => {
+              const status = (quote.status ?? "new") as QuoteStatus;
+              const cfg = STATUS_CONFIG[status] ?? STATUS_CONFIG.new;
+              return (
+                <motion.div
+                  key={quote.id}
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: i * 0.05, duration: 0.4 }}
+                  data-testid={`card-quote-${quote.id}`}
+                  className="bg-white/5 border border-white/10 rounded-sm p-6 hover:border-white/20 transition-colors relative group flex flex-col"
+                >
+                  {/* Top row: service + delete */}
+                  <div className="flex items-start justify-between mb-3">
+                    <span className="text-xs font-bold uppercase tracking-widest text-primary border border-primary/30 px-2 py-1 rounded-sm">
+                      {serviceLabel(quote.service)}
+                    </span>
+                    <button
+                      onClick={() => handleDelete(quote.id)}
+                      data-testid={`button-delete-quote-${quote.id}`}
+                      className="opacity-0 group-hover:opacity-100 transition-opacity text-muted-foreground hover:text-red-400"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
 
-                <h3 className="text-xl font-serif font-bold text-white mb-4">{quote.name}</h3>
+                  <h3 className="text-xl font-serif font-bold text-white mb-4">{quote.name}</h3>
 
-                <div className="space-y-2.5 text-sm">
-                  <div className="flex items-center gap-2 text-muted-foreground">
-                    <Phone className="w-3.5 h-3.5 text-primary/60 shrink-0" />
-                    <a href={`tel:${quote.phone}`} className="hover:text-primary transition-colors">{quote.phone}</a>
-                  </div>
-                  <div className="flex items-center gap-2 text-muted-foreground">
-                    <Mail className="w-3.5 h-3.5 text-primary/60 shrink-0" />
-                    <a href={`mailto:${quote.email}`} className="hover:text-primary transition-colors break-all">{quote.email}</a>
-                  </div>
-                  <div className="flex items-start gap-2 text-muted-foreground">
-                    <MapPin className="w-3.5 h-3.5 text-primary/60 shrink-0 mt-0.5" />
-                    <span>{quote.address}</span>
-                  </div>
-                  {quote.message && (
-                    <div className="flex items-start gap-2 text-muted-foreground pt-2 border-t border-white/5">
-                      <MessageSquare className="w-3.5 h-3.5 text-primary/60 shrink-0 mt-0.5" />
-                      <span className="italic">{quote.message}</span>
+                  <div className="space-y-2.5 text-sm flex-1">
+                    <div className="flex items-center gap-2 text-muted-foreground">
+                      <Phone className="w-3.5 h-3.5 text-primary/60 shrink-0" />
+                      <a href={`tel:${quote.phone}`} className="hover:text-primary transition-colors">{quote.phone}</a>
                     </div>
-                  )}
-                </div>
+                    <div className="flex items-center gap-2 text-muted-foreground">
+                      <Mail className="w-3.5 h-3.5 text-primary/60 shrink-0" />
+                      <a href={`mailto:${quote.email}`} className="hover:text-primary transition-colors break-all">{quote.email}</a>
+                    </div>
+                    <div className="flex items-start gap-2 text-muted-foreground">
+                      <MapPin className="w-3.5 h-3.5 text-primary/60 shrink-0 mt-0.5" />
+                      <span>{quote.address}</span>
+                    </div>
+                    {quote.message && (
+                      <div className="flex items-start gap-2 text-muted-foreground pt-2 border-t border-white/5">
+                        <MessageSquare className="w-3.5 h-3.5 text-primary/60 shrink-0 mt-0.5" />
+                        <span className="italic">{quote.message}</span>
+                      </div>
+                    )}
+                  </div>
 
-                <p className="text-xs text-white/20 mt-4 pt-3 border-t border-white/5">
-                  {formatDate(quote.createdAt)}
-                </p>
-              </motion.div>
-            ))}
+                  {/* Status section */}
+                  <div className="mt-4 pt-4 border-t border-white/5 space-y-2">
+                    {/* Current status badge */}
+                    <div className={`inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider border rounded-sm px-2.5 py-1 ${cfg.classes}`}>
+                      <div className={`w-1.5 h-1.5 rounded-full ${cfg.dot}`} />
+                      {cfg.label}
+                    </div>
+
+                    {/* Status action buttons */}
+                    <div className="flex gap-2 flex-wrap">
+                      {(["new", "contacted", "completed"] as QuoteStatus[])
+                        .filter(s => s !== status)
+                        .map(s => (
+                          <button
+                            key={s}
+                            onClick={() => handleStatus(quote.id, s)}
+                            data-testid={`button-status-${s}-${quote.id}`}
+                            disabled={updateStatus.isPending}
+                            className="text-xs text-muted-foreground border border-white/10 hover:border-white/30 hover:text-white transition-colors rounded-sm px-2.5 py-1 disabled:opacity-50"
+                          >
+                            Mark {STATUS_CONFIG[s].label}
+                          </button>
+                        ))}
+                    </div>
+                  </div>
+
+                  <p className="text-xs text-white/20 mt-3">
+                    {formatDate(quote.createdAt)}
+                  </p>
+                </motion.div>
+              );
+            })}
           </div>
         )}
       </main>

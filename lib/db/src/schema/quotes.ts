@@ -10,9 +10,10 @@ export const quotesTable = pgTable("quotes", {
   address: text("address").notNull(),
   service: text("service").notNull(),
   message: text("message"),
+  status: text("status").notNull().default("new"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
-export const insertQuoteSchema = createInsertSchema(quotesTable).omit({ id: true, createdAt: true });
+export const insertQuoteSchema = createInsertSchema(quotesTable).omit({ id: true, createdAt: true, status: true });
 export type InsertQuote = z.infer<typeof insertQuoteSchema>;
 export type Quote = typeof quotesTable.$inferSelect;

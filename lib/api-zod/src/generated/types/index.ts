@@ -9,3 +9,5 @@
 export * from './healthStatus';
 export * from './quote';
 export * from './quoteInput';
+export * from './quoteStatusUpdate';
+export * from './quoteStatusUpdateStatus';

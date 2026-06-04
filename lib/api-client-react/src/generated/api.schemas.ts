@@ -16,6 +16,7 @@ export interface Quote {
   email: string;
   address: string;
   service: string;
+  status: string;
   /** @nullable */
   message?: string | null;
   createdAt: string;
@@ -31,5 +32,18 @@ export interface QuoteInput {
   address: string;
   service: string;
   message?: string;
+}
+
+export type QuoteStatusUpdateStatus = typeof QuoteStatusUpdateStatus[keyof typeof QuoteStatusUpdateStatus];
+
+
+export const QuoteStatusUpdateStatus = {
+  new: 'new',
+  contacted: 'contacted',
+  completed: 'completed',
+} as const;
+
+export interface QuoteStatusUpdate {
+  status: QuoteStatusUpdateStatus;
 }
 

@@ -60,6 +60,31 @@ paths:
         "400":
           description: Invalid input
   /quotes/{id}:
+    patch:
+      operationId: updateQuoteStatus
+      tags: [quotes]
+      summary: Update quote status
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/QuoteStatusUpdate"
+      responses:
+        "200":
+          description: Updated quote
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Quote"
+        "404":
+          description: Not found
     delete:
       operationId: deleteQuote
       tags: [quotes]
@@ -86,7 +111,7 @@ components:
         - status
     Quote:
       type: object
-      required: [id, name, phone, email, address, service, createdAt]
+      required: [id, name, phone, email, address, service, status, createdAt]
       properties:
         id:
           type: integer
@@ -99,6 +124,8 @@ components:
         address:
           type: string
         service:
+          type: string
+        status:
           type: string
         message:
           type: ["string", "null"]
@@ -125,3 +152,10 @@ components:
           type: string
         message:
           type: string
+    QuoteStatusUpdate:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [new, contacted, completed]
